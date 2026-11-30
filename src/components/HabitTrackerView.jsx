@@ -23,14 +23,15 @@ export default function HabitTrackerView() {
   const [newHabitCategory, setNewHabitCategory] = useState('Learning');
   const [newHabitColor, setNewHabitColor] = useState('#A855F7');
 
-  // Days in November 2026 (30 days)
-  const currentYear = 2026;
-  const currentMonthNum = 11; // November
-  const totalDays = 30;
+  // Dynamically synchronize with current live date
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonthNum = now.getMonth() + 1; // 1 - 12
+  const monthName = now.toLocaleString('default', { month: 'long' });
+  const monthShort = now.toLocaleString('default', { month: 'short' });
+  const totalDays = new Date(currentYear, currentMonthNum, 0).getDate();
   const daysArray = Array.from({ length: totalDays }, (_, i) => i + 1);
-
-  // Today's day number in November
-  const todayDayNum = 24;
+  const todayDayNum = now.getDate();
 
   const handleAddHabit = (e) => {
     e.preventDefault();
@@ -111,7 +112,7 @@ export default function HabitTrackerView() {
           <div className="flex items-center gap-2">
             <CalendarIcon className="w-4 h-4 text-[#A855F7]" />
             <h3 className="text-sm font-bold text-[#473450] font-title">
-              November Consistency Grid (Days 1 – 30)
+              {monthName} Consistency Grid (Days 1 – {totalDays})
             </h3>
           </div>
           <div className="flex items-center gap-4 text-xs text-[#846F90]">
@@ -130,7 +131,10 @@ export default function HabitTrackerView() {
         {/* The Grid Table */}
         <div className="mt-4 min-w-[750px]">
           {/* Days Header */}
-          <div className="grid grid-cols-[180px_repeat(30,minmax(20px,1fr))_70px] gap-1 items-center pb-2 text-[10px] font-mono text-[#9B88A5] text-center border-b border-[#F5EDFA]">
+          <div 
+            className="grid gap-1 items-center pb-2 text-[10px] font-mono text-[#9B88A5] text-center border-b border-[#F5EDFA]"
+            style={{ gridTemplateColumns: `180px repeat(${totalDays}, minmax(20px, 1fr)) 70px` }}
+          >
             <div className="text-left font-bold pl-2">HABIT</div>
             {daysArray.map((day) => (
               <div
@@ -148,7 +152,8 @@ export default function HabitTrackerView() {
             {data.habits.map((habit) => (
               <div
                 key={habit.id}
-                className="grid grid-cols-[180px_repeat(30,minmax(20px,1fr))_70px] gap-1 items-center py-2.5 group hover:bg-[#FAF7FC] transition-colors rounded-xl px-1"
+                className="grid gap-1 items-center py-2.5 group hover:bg-[#FAF7FC] transition-colors rounded-xl px-1"
+                style={{ gridTemplateColumns: `180px repeat(${totalDays}, minmax(20px, 1fr)) 70px` }}
               >
                 {/* Habit Info */}
                 <div className="flex items-center justify-between pr-2 text-left">
@@ -188,7 +193,7 @@ export default function HabitTrackerView() {
                           ? 'bg-[#FAF4FD] border-2 border-[#C084FC] hover:bg-[#F3E8FF]'
                           : 'bg-[#F6EFFB] hover:bg-[#EBDCF4] text-transparent hover:text-purple-300'}
                       `}
-                      title={`${habit.name} on Nov ${day}: ${isChecked ? 'Completed' : 'Click to toggle'}`}
+                      title={`${habit.name} on ${monthShort} ${day}: ${isChecked ? 'Completed' : 'Click to toggle'}`}
                     >
                       {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
                     </button>

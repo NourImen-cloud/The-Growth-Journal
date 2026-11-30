@@ -1,24 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Sparkles, 
   Mic, 
   PenTool, 
   Headphones, 
-  BookOpen, 
   Languages, 
   Plus, 
   CheckCircle2, 
-  Star, 
   Volume2, 
   Play, 
   RotateCw, 
   Eye, 
-  BookMarked,
-  Heart,
-  Trash2,
-  ExternalLink,
-  Link,
-  X
+  Heart, 
+  Trash2, 
+  ExternalLink, 
+  X,
+  Square,
+  Upload,
+  RotateCcw,
+  FileAudio
 } from 'lucide-react';
 import { useJournal } from '../context/JournalContext';
 import { CuteRibbonBow, LavenderVase, Paperclip } from './AestheticDecorations';
@@ -36,13 +36,10 @@ export default function SkillProgressView() {
     addWritingEssay, 
     deleteWritingEssay,
     addPodcastLog, 
-    deletePodcastLog,
-    addBookReading,
-    deleteBookReading,
-    updateBookReadingProgress 
+    deletePodcastLog 
   } = useJournal();
 
-  const [activeTab, setActiveTab] = useState('vocabulary'); // vocabulary, speaking, writing, listening, reading
+  const [activeTab, setActiveTab] = useState('vocabulary'); // vocabulary, speaking, writing, listening
   const [flippedCards, setFlippedCards] = useState({});
 
   // Modals state
@@ -50,7 +47,6 @@ export default function SkillProgressView() {
   const [showAddSpeakingModal, setShowAddSpeakingModal] = useState(false);
   const [showAddWritingModal, setShowAddWritingModal] = useState(false);
   const [showAddPodcastModal, setShowAddPodcastModal] = useState(false);
-  const [showAddBookModal, setShowAddBookModal] = useState(false);
 
   // Forms
   const [newWord, setNewWord] = useState('');
@@ -65,13 +61,23 @@ export default function SkillProgressView() {
   const [newPodcastTakeaway, setNewPodcastTakeaway] = useState('');
   const [newPodcastUrl, setNewPodcastUrl] = useState('');
 
-  // Book / Article Form
-  const [newBookTitle, setNewBookTitle] = useState('');
-  const [newBookAuthor, setNewBookAuthor] = useState('');
-  const [newBookPages, setNewBookPages] = useState('200');
-  const [newBookCurrent, setNewBookCurrent] = useState('0');
-  const [newBookUrl, setNewBookUrl] = useState('');
-  const [newBookIsArticle, setNewBookIsArticle] = useState(false);
+  // Audio Recording & Upload state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [audioDataUrl, setAudioDataUrl] = useState(null);
+  const mediaRecorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const timerRef = useRef(null);
+  const secondsRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
 
   const englishData = data.skillsData.english;
 
@@ -80,21 +86,95 @@ export default function SkillProgressView() {
     setFlippedCards((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleAddVocab = (e) => {
-    e.preventDefault();
-    if (!newWord || !newDef) return;
-    addFlashcard({
-      word: newWord,
-      phonetic: '',
-      definition: newDef,
-      example: newEx || `Using ${newWord} in daily context.`,
-      category: 'General',
-    });
-    setNewWord('');
-    setNewDef('');
-    setNewEx('');
-    setShowAddVocabModal(false);
-    firePastelConfetti();
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      const chunks = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setAudioDataUrl(reader.result);
+        };
+        reader.readAsDataURL(blob);
+
+        const totalSecs = secondsRef.current;
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        setNewSpeakingDuration(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+      setRecordingSeconds(0);
+      secondsRef.current = 0;
+
+      if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = setInterval(() => {
+        secondsRef.current += 1;
+        setRecordingSeconds(secondsRef.current);
+      }, 1000);
+    } catch (err) {
+      console.error('Microphone access error:', err);
+      alert('Could not access microphone. Please allow microphone permissions in your browser or upload an audio file instead.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setIsRecording(false);
+  };
+
+  const handleAudioFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAudioDataUrl(reader.result);
+      setNewSpeakingDuration('Audio Clip');
+      if (!newSpeakingTitle) {
+        setNewSpeakingTitle(file.name.replace(/\.[^/.]+$/, ''));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const resetAudio = () => {
+    if (isRecording) {
+      stopRecording();
+    }
+    setAudioDataUrl(null);
+    setRecordingSeconds(0);
+    secondsRef.current = 0;
+  };
+
+  const handleCloseSpeakingModal = () => {
+    if (isRecording) {
+      stopRecording();
+    }
+    resetAudio();
+    setNewSpeakingTitle('');
+    setNewSpeakingNotes('');
+    setNewSpeakingDuration('04:00');
+    setShowAddSpeakingModal(false);
   };
 
   const handleAddSpeaking = (e) => {
@@ -103,11 +183,10 @@ export default function SkillProgressView() {
     addSpeakingLog({
       title: newSpeakingTitle,
       notes: newSpeakingNotes || 'Practiced clear vocal delivery and rhythm.',
-      duration: newSpeakingDuration,
+      duration: newSpeakingDuration || (recordingSeconds > 0 ? `${Math.floor(recordingSeconds / 60)}:${String(recordingSeconds % 60).padStart(2, '0')}` : '02:00'),
+      audioUrl: audioDataUrl || null,
     });
-    setNewSpeakingTitle('');
-    setNewSpeakingNotes('');
-    setShowAddSpeakingModal(false);
+    handleCloseSpeakingModal();
   };
 
   const handleAddWriting = (e) => {
@@ -140,27 +219,6 @@ export default function SkillProgressView() {
     setShowAddPodcastModal(false);
   };
 
-  const handleAddBook = (e) => {
-    e.preventDefault();
-    if (!newBookTitle.trim()) return;
-    addBookReading({
-      title: newBookTitle.trim(),
-      author: newBookAuthor.trim() || (newBookIsArticle ? 'Web Article' : 'Author'),
-      totalPages: Number(newBookPages) || 100,
-      pagesRead: Number(newBookCurrent) || 0,
-      rating: 5,
-      url: newBookUrl.trim(),
-      isArticle: newBookIsArticle,
-    });
-    setNewBookTitle('');
-    setNewBookAuthor('');
-    setNewBookPages('200');
-    setNewBookCurrent('0');
-    setNewBookUrl('');
-    setNewBookIsArticle(false);
-    setShowAddBookModal(false);
-  };
-
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
       {/* Header Banner */}
@@ -171,7 +229,7 @@ export default function SkillProgressView() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs text-[#8F7D99]">
-                5 Sub-disciplines
+                4 Focus Disciplines
               </span>
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold text-[#473450] font-title">
@@ -184,7 +242,7 @@ export default function SkillProgressView() {
 
           <div className="flex items-center gap-2">
             <span className="text-sm font-handwriting text-[#7E22CE] bg-[#FAF5FD] border border-[#EADBEE] px-3.5 py-1.5 rounded-2xl">
-              Speaking • Writing • Listening • Reading • Vocab
+              Speaking • Writing • Listening • Vocabulary
             </span>
           </div>
         </div>
@@ -197,7 +255,6 @@ export default function SkillProgressView() {
           { id: 'speaking', label: 'Speaking Recordings', icon: Mic, count: englishData.speaking.length },
           { id: 'writing', label: 'Submitted Essays', icon: PenTool, count: englishData.writing.length },
           { id: 'listening', label: 'Completed Podcasts', icon: Headphones, count: englishData.listening.length },
-          { id: 'reading', label: 'Books & Articles', icon: BookOpen, count: englishData.reading.length },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -360,6 +417,15 @@ export default function SkillProgressView() {
                   <p className="text-xs text-[#6E587B] mt-2 leading-relaxed bg-[#FAF6FC] p-3 rounded-2xl border border-[#EFE5F5]">
                     {log.notes}
                   </p>
+                  {log.audioUrl && (
+                    <div className="mt-3 pt-2 border-t border-[#F2E8F8]">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#8C52AA] mb-1.5">
+                        <Volume2 className="w-3.5 h-3.5 text-[#A855F7]" />
+                        <span>Voice Recording Playback</span>
+                      </div>
+                      <audio controls src={log.audioUrl} className="w-full h-8 rounded-lg" preload="metadata" />
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-[#F2E8F8] flex items-center justify-between text-xs text-[#9B88A5]">
@@ -515,107 +581,6 @@ export default function SkillProgressView() {
         </div>
       )}
 
-      {/* TAB 5: READING BOOKS & ARTICLES */}
-      {activeTab === 'reading' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-[#7A6686]">
-              Books and long-form articles in progress. Drag the slider to update your current page count!
-            </p>
-            <button
-              onClick={() => setShowAddBookModal(true)}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] flex items-center gap-1.5 shadow-xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Book / Article</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {englishData.reading.map((book) => {
-              const progressPct = Math.round((book.pagesRead / (book.totalPages || 1)) * 100);
-              return (
-                <div
-                  key={book.id}
-                  className="bg-white/95 rounded-3xl p-5 border border-[#EADCF0] shadow-soft-card flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between pb-2 border-b border-[#F2E8F8]">
-                      <span className="text-xs font-bold text-[#86569B] uppercase tracking-wider">
-                        {book.isArticle ? 'Online Article' : (book.status || 'In Progress')}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-0.5 text-amber-400">
-                          <Star className="w-3.5 h-3.5 fill-amber-400" />
-                          <span className="text-xs font-bold text-[#554160]">{book.rating || 5}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => deleteBookReading(book.id)}
-                          className="p-1 text-[#B09EB8] hover:text-rose-500 rounded-md transition-colors cursor-pointer"
-                          title="Delete book/article"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <h4 className="text-lg font-bold font-title text-[#473450] mt-3">
-                      {book.title}
-                    </h4>
-                    <p className="text-xs text-[#8A7694]">by {book.author}</p>
-                    {book.url && (
-                      <a
-                        href={book.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A855F7] hover:text-[#7E22CE] underline mt-1.5"
-                      >
-                        <span>Open Book / Article Link</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-
-                    <div className="my-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#786483]">Reading Progress:</span>
-                        <span className="font-bold text-[#533B5E]">
-                          {book.pagesRead} / {book.totalPages} pages ({progressPct}%)
-                        </span>
-                      </div>
-                      <div className="w-full bg-[#F3ECF8] h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#10B981] h-full rounded-full transition-all duration-300"
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </div>
-
-                      {/* Interactive page range input */}
-                      <div className="pt-2 flex items-center gap-3">
-                        <span className="text-[11px] text-[#9785A1]">Update page:</span>
-                        <input
-                          type="range"
-                          min="0"
-                          max={book.totalPages}
-                          value={book.pagesRead}
-                          onChange={(e) => updateBookReadingProgress(book.id, e.target.value)}
-                          className="flex-1 accent-[#10B981] cursor-pointer"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-[#F2E8F8] flex items-center justify-between text-[11px] text-[#867491]">
-                    <span>{Math.max(0, book.totalPages - book.pagesRead)} pages left</span>
-                    <span className="font-handwriting text-sm text-[#7E22CE]">Happy reading ♡</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Add Vocab Modal */}
       {showAddVocabModal && (
         <div className="fixed inset-0 bg-purple-950/30 backdrop-blur-xs flex items-center justify-center p-4 z-50">
@@ -686,10 +651,85 @@ export default function SkillProgressView() {
       {showAddSpeakingModal && (
         <div className="fixed inset-0 bg-purple-950/30 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-3xl p-6 w-full max-w-sm border border-[#EADDF0] shadow-2xl">
-            <h3 className="text-base font-bold text-[#4B3953] font-title mb-2">
-              Log Speaking Recording 🎙️
-            </h3>
-            <form onSubmit={handleAddSpeaking} className="space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-[#F2E8F8] mb-3">
+              <h3 className="text-base font-bold text-[#4B3953] font-title flex items-center gap-1.5">
+                <Mic className="w-4 h-4 text-[#A855F7]" />
+                <span>Record Spoken Monologue ♡</span>
+              </h3>
+              <button
+                type="button"
+                onClick={handleCloseSpeakingModal}
+                className="text-[#9C8AA6] hover:text-[#554160] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSpeaking} className="space-y-3.5">
+              {/* Voice Recorder & Upload Section */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[#665370]">
+                  Voice Audio (Record or Upload)
+                </label>
+
+                {isRecording ? (
+                  <div className="flex items-center justify-between p-3 bg-rose-50 border border-rose-200 rounded-2xl">
+                    <div className="flex items-center gap-2 text-rose-600 font-bold text-xs">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+                      <span>Recording: {Math.floor(recordingSeconds / 60)}:{String(recordingSeconds % 60).padStart(2, '0')}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={stopRecording}
+                      className="px-3 py-1 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
+                    >
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>Stop</span>
+                    </button>
+                  </div>
+                ) : audioDataUrl ? (
+                  <div className="p-3 bg-[#FAF5FD] border border-[#EADBEE] rounded-2xl space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-[#7E22CE] flex items-center gap-1">
+                        <Volume2 className="w-3.5 h-3.5 text-[#A855F7]" />
+                        <span>Recorded Audio ({newSpeakingDuration})</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={resetAudio}
+                        className="text-[10px] text-rose-500 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Re-record</span>
+                      </button>
+                    </div>
+                    <audio controls src={audioDataUrl} className="w-full h-8 rounded-lg" />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={startRecording}
+                      className="w-full py-2.5 px-3 bg-[#F7EFFC] hover:bg-[#EEDFFA] border border-[#EADBEE] text-[#7E22CE] rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <Mic className="w-4 h-4 text-[#A855F7]" />
+                      <span>Click to Start Live Recording</span>
+                    </button>
+
+                    <label className="flex items-center justify-center gap-1.5 p-2 border border-dashed border-[#DECDE7] hover:border-[#A855F7] rounded-xl text-[11px] text-[#7A6686] hover:text-[#5B3E6E] cursor-pointer transition-colors bg-white">
+                      <Upload className="w-3.5 h-3.5 text-[#A855F7]" />
+                      <span>Or upload audio file (.mp3, .wav, .m4a)</span>
+                      <input
+                        type="file"
+                        accept="audio/*"
+                        onChange={handleAudioFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[#665370] mb-1">
                   Topic / Title
@@ -703,20 +743,10 @@ export default function SkillProgressView() {
                   required
                 />
               </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[#665370] mb-1">
-                  Duration (e.g. 05:20)
-                </label>
-                <input
-                  type="text"
-                  value={newSpeakingDuration}
-                  onChange={(e) => setNewSpeakingDuration(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#665370] mb-1">
-                  Self-critique & Pronunciation Notes
+                  Self-critique & Pronunciation Notes (Optional)
                 </label>
                 <textarea
                   rows={2}
@@ -726,19 +756,20 @@ export default function SkillProgressView() {
                   className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#F5EDFA]">
                 <button
                   type="button"
-                  onClick={() => setShowAddSpeakingModal(false)}
-                  className="px-3 py-1.5 text-xs text-[#7D6B87]"
+                  onClick={handleCloseSpeakingModal}
+                  className="px-3 py-1.5 text-xs text-[#7D6B87] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl"
+                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl cursor-pointer shadow-xs"
                 >
-                  Log Recording
+                  Save Reflection
                 </button>
               </div>
             </form>
@@ -858,135 +889,6 @@ export default function SkillProgressView() {
                   className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl cursor-pointer"
                 >
                   Save Episode
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Add Book / Article Modal */}
-      {showAddBookModal && (
-        <div className="fixed inset-0 bg-purple-950/30 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-sm border border-[#EADDF0] shadow-2xl">
-            <div className="flex items-center justify-between pb-2 border-b border-[#F2E8F8] mb-3">
-              <h3 className="text-base font-bold text-[#4B3953] font-title">
-                Add Book or Article ♡
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddBookModal(false)}
-                className="text-[#9C8AA6] hover:text-[#554160] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddBook} className="space-y-3">
-              <div className="flex items-center gap-4 py-1">
-                <label className="flex items-center gap-1.5 text-xs text-[#624E6E] font-medium cursor-pointer">
-                  <input
-                    type="radio"
-                    name="bookType"
-                    checked={!newBookIsArticle}
-                    onChange={() => setNewBookIsArticle(false)}
-                    className="accent-purple-600"
-                  />
-                  <span>Book</span>
-                </label>
-                <label className="flex items-center gap-1.5 text-xs text-[#624E6E] font-medium cursor-pointer">
-                  <input
-                    type="radio"
-                    name="bookType"
-                    checked={newBookIsArticle}
-                    onChange={() => setNewBookIsArticle(true)}
-                    className="accent-purple-600"
-                  />
-                  <span>Article / Essay</span>
-                </label>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#665370] mb-1">
-                  {newBookIsArticle ? 'Article Title' : 'Book Title'}
-                </label>
-                <input
-                  type="text"
-                  placeholder={newBookIsArticle ? "e.g. How to Think Clearly" : "e.g. Atomic Habits"}
-                  value={newBookTitle}
-                  onChange={(e) => setNewBookTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#665370] mb-1">
-                  Author / Publication
-                </label>
-                <input
-                  type="text"
-                  placeholder={newBookIsArticle ? "e.g. Paul Graham / Medium" : "e.g. James Clear"}
-                  value={newBookAuthor}
-                  onChange={(e) => setNewBookAuthor(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#665370] mb-1">
-                  Link / URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={newBookUrl}
-                  onChange={(e) => setNewBookUrl(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#665370] mb-1">
-                    {newBookIsArticle ? 'Est. Pages / Min' : 'Total Pages'}
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={newBookPages}
-                    onChange={(e) => setNewBookPages(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#665370] mb-1">
-                    Current Progress
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={newBookCurrent}
-                    onChange={(e) => setNewBookCurrent(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddBookModal(false)}
-                  className="px-3 py-1.5 text-xs text-[#7D6B87] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl cursor-pointer"
-                >
-                  Add to Reading List
                 </button>
               </div>
             </form>
