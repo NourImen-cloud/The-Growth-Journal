@@ -26,6 +26,8 @@ import { useJournal } from '../context/JournalContext';
 import PomodoroWidget from './PomodoroWidget';
 import { CuteRibbonBow, LavenderVase, Paperclip, FluffyMascot } from './AestheticDecorations';
 import { playSoftPop } from '../utils/audio';
+import { firePastelConfetti } from '../utils/confetti';
+import { getDynamicWeeklyOverview } from '../utils/time';
 
 const dailyMotivations = [
   { text: "One day all your hard work will pay off.", footer: "Keep shining brightly ♡", gradient: "from-[#E9D5FF] via-[#FCE7F3] to-[#FEF08A]" },
@@ -102,8 +104,16 @@ export default function Dashboard() {
     toggleHabitDate, 
     addHabit,
     updateMonthlySkill,
-    addQuickNote 
+    addQuickNote,
+    logStudyTime
   } = useJournal();
+
+  // Weekly Overview Dynamic Calculation
+  const dynamicWeeklyOverview = getDynamicWeeklyOverview(data.studyHistory, data.todaySchedule);
+  const weeklyTotalHours = dynamicWeeklyOverview.reduce((sum, d) => sum + d.hours, 0);
+  const maxWeeklyHours = Math.max(4, ...dynamicWeeklyOverview.map(d => d.hours));
+  const [showLogTimeModal, setShowLogTimeModal] = useState(false);
+  const [customLogHours, setCustomLogHours] = useState('1');
 
   // Today's Plan Modal & Editing State
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -620,25 +630,46 @@ export default function Dashboard() {
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#86569B] uppercase tracking-wider">
               <span>Weekly Overview</span>
             </div>
+            <button
+              onClick={() => {
+                playSoftPop();
+                setShowLogTimeModal(true);
+              }}
+              className="text-[11px] font-semibold text-[#A855F7] bg-[#F7EFFC] hover:bg-[#EEDFFA] border border-[#EEDBFA] px-2.5 py-0.5 rounded-full transition-colors flex items-center gap-1 cursor-pointer"
+              title="Log study or focus time"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Log Focus</span>
+            </button>
           </div>
 
-          {/* Simple Soft Curve Chart Representation */}
+          {/* Dynamic Soft Curve / Bar Chart Representation */}
           <div className="my-3">
             <div className="flex items-end justify-between h-28 gap-2 pt-4 px-1">
-              {data.weeklyOverview.map((item, idx) => {
-                const heightPercent = item.hours > 0 ? (item.hours / 8) * 100 : 8;
+              {dynamicWeeklyOverview.map((item, idx) => {
+                const heightPercent = item.hours > 0 ? Math.min(100, Math.max(14, (item.hours / maxWeeklyHours) * 100)) : 8;
                 return (
                   <div key={idx} className="flex-1 flex flex-col items-center gap-1 group">
-                    <span className="text-[10px] font-mono text-[#8C52AA] opacity-0 group-hover:opacity-100 transition-opacity">
-                      {item.hours}h
+                    <span className="text-[10px] font-mono font-bold text-[#8C52AA] transition-opacity">
+                      {item.hours > 0 ? `${item.hours}h` : '0h'}
                     </span>
                     <div className="w-full bg-[#F3ECF8] rounded-t-lg h-20 flex items-end">
                       <div
-                        className="w-full bg-linear-to-t from-[#B185DB] to-[#D8B4FE] rounded-t-lg transition-all duration-500 group-hover:from-[#9333EA] group-hover:to-[#C084FC]"
+                        className={`w-full rounded-t-lg transition-all duration-500 ${
+                          item.isToday
+                            ? 'bg-linear-to-t from-[#A855F7] to-[#EC4899] shadow-xs'
+                            : 'bg-linear-to-t from-[#B185DB] to-[#D8B4FE] group-hover:from-[#9333EA] group-hover:to-[#C084FC]'
+                        }`}
                         style={{ height: `${heightPercent}%` }}
                       />
                     </div>
-                    <span className="text-[11px] text-[#786483] font-medium">{item.day}</span>
+                    <span className={`text-[11px] font-medium transition-colors ${
+                      item.isToday
+                        ? 'text-[#86569B] font-bold underline decoration-[#C084FC] decoration-2'
+                        : 'text-[#786483]'
+                    }`}>
+                      {item.day}
+                    </span>
                   </div>
                 );
               })}
@@ -648,11 +679,17 @@ export default function Dashboard() {
           {/* Stat Footer */}
           <div className="pt-2 border-t border-[#F3EAF8] flex items-center justify-between text-xs">
             <div>
-              <span className="text-[#887593]">Total Study Time: </span>
-              <span className="font-bold text-[#4B3657]">{currentMonth.completedHours}h 00m</span>
+              <span className="text-[#887593]">This Week: </span>
+              <span className="font-bold text-[#4B3657]">{weeklyTotalHours.toFixed(1)} hrs</span>
             </div>
-            <span className="text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full font-semibold text-[10px]">
-              Ready for Day 1
+            <span className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
+              weeklyTotalHours >= 10
+                ? 'bg-emerald-50 text-emerald-700 font-bold'
+                : weeklyTotalHours > 0
+                ? 'bg-purple-50 text-purple-700'
+                : 'bg-purple-50 text-purple-600'
+            }`}>
+              {weeklyTotalHours >= 10 ? 'Elite Focus ♡' : weeklyTotalHours > 0 ? 'Consistent ♡' : 'Ready for Day 1'}
             </span>
           </div>
         </div>
@@ -1030,6 +1067,100 @@ export default function Dashboard() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Quick Log Focus Time Modal */}
+      {showLogTimeModal && (
+        <div className="fixed inset-0 bg-purple-950/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-[#20182E] rounded-3xl p-6 w-full max-w-sm border border-[#EADDF0] dark:border-[#46365C] shadow-2xl">
+            <div className="flex items-center justify-between pb-2 border-b border-[#F0E6F5] dark:border-[#382C4E] mb-3">
+              <h3 className="text-base font-bold text-[#4B3953] dark:text-[#FAF5FF] font-title">
+                Log Focus / Study Time ♡
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowLogTimeModal(false)}
+                className="text-[#9C8AA6] hover:text-[#554160] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <p className="text-xs text-[#7A6686] dark:text-[#BCAECB]">
+                Choose a quick preset or type hours to record on today's weekly study chart:
+              </p>
+
+              {/* Quick Presets */}
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { label: '+30m', val: 0.5 },
+                  { label: '+1h', val: 1.0 },
+                  { label: '+1.5h', val: 1.5 },
+                  { label: '+2h', val: 2.0 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      logStudyTime(preset.val);
+                      firePastelConfetti();
+                      setShowLogTimeModal(false);
+                    }}
+                    className="py-2 px-1 text-center bg-[#FAF5FD] dark:bg-[#2F2144] hover:bg-purple-100 dark:hover:bg-purple-900/60 border border-[#E8DEF2] dark:border-[#49375F] text-[#7E22CE] dark:text-purple-300 font-bold text-xs rounded-xl transition-all cursor-pointer shadow-2xs hover:scale-105"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = parseFloat(customLogHours);
+                  if (val > 0) {
+                    logStudyTime(val);
+                    firePastelConfetti();
+                    setShowLogTimeModal(false);
+                  }
+                }}
+                className="space-y-3 pt-2 border-t border-[#F5ECF8] dark:border-[#382C4E]"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-[#665370] dark:text-[#C5B5D8] mb-1">
+                    Custom Hours (e.g. 1.25, 3)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    max="24"
+                    value={customLogHours}
+                    onChange={(e) => setCustomLogHours(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white dark:bg-[#2A1F3D] border border-[#DECDE7] dark:border-[#4B3868] text-[#4E3C56] dark:text-[#FAF5FF] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowLogTimeModal(false)}
+                    className="px-3 py-1.5 text-xs text-[#7D6B87] dark:text-[#A798B7] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl shadow-xs cursor-pointer"
+                  >
+                    Add Hours
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import { initialData } from '../data/defaultData';
 import { playSoftPop, playCelebrationChime, playTimerFinishSound, ambientPlayer } from '../utils/audio';
 import { firePastelConfetti } from '../utils/confetti';
 import { evaluateAchievement } from '../utils/achievements';
+import { parseDurationToHours } from '../utils/time';
 
 export function parseStartTimeInMinutes(timeStr) {
   if (!timeStr || typeof timeStr !== 'string') return null;
@@ -409,12 +410,55 @@ export function JournalProvider({ children }) {
   // Schedule toggle
   const toggleScheduleItem = (id) => {
     playSoftPop();
-    setData((prev) => ({
-      ...prev,
-      todaySchedule: prev.todaySchedule.map((item) =>
+    setData((prev) => {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const newSchedule = (prev.todaySchedule || []).map((item) =>
         item.id === id ? { ...item, completed: !item.completed } : item
-      ),
-    }));
+      );
+
+      const planHours = newSchedule
+        .filter((item) => item.completed)
+        .reduce((sum, item) => sum + parseDurationToHours(item.duration), 0);
+
+      const currentLogged = Number(prev.studyHistory?.[todayStr] || 0);
+      const updatedHours = Math.max(currentLogged, Math.round(planHours * 10) / 10);
+
+      return {
+        ...prev,
+        todaySchedule: newSchedule,
+        studyHistory: {
+          ...(prev.studyHistory || {}),
+          [todayStr]: updatedHours,
+        },
+      };
+    });
+  };
+
+  const logStudyTime = (hours, dateStr = new Date().toISOString().split('T')[0]) => {
+    playSoftPop();
+    const num = parseFloat(hours) || 0;
+    if (num <= 0) return;
+
+    setData((prev) => {
+      const prevHours = Number(prev.studyHistory?.[dateStr] || 0);
+      const newHours = Math.round((prevHours + num) * 10) / 10;
+
+      // Update monthly completed hours in monthlyFocusList
+      const updatedMonths = (prev.monthlyFocusList || []).map((m, idx) =>
+        idx === 0
+          ? { ...m, completedHours: Math.round(((m.completedHours || 0) + num) * 10) / 10 }
+          : m
+      );
+
+      return {
+        ...prev,
+        studyHistory: {
+          ...(prev.studyHistory || {}),
+          [dateStr]: newHours,
+        },
+        monthlyFocusList: updatedMonths,
+      };
+    });
   };
 
   const addScheduleItem = (item) => {
@@ -1088,6 +1132,7 @@ export function JournalProvider({ children }) {
         getLiveNotifications,
         activeToast,
         dismissToast,
+        logStudyTime,
       }}
     >
       {children}

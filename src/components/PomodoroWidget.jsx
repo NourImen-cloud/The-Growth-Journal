@@ -6,7 +6,7 @@ import { firePastelConfetti } from '../utils/confetti';
 import { useJournal } from '../context/JournalContext';
 
 export default function PomodoroWidget() {
-  const { pushNotification } = useJournal();
+  const { pushNotification, logStudyTime } = useJournal();
   const [mode, setMode] = useState('pomodoro'); // pomodoro (25), short (5), long (15)
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [isRunning, setIsRunning] = useState(false);
@@ -21,6 +21,9 @@ export default function PomodoroWidget() {
       setIsRunning(false);
       playTimerFinishSound();
       firePastelConfetti();
+      if (logStudyTime && mode === 'pomodoro') {
+        logStudyTime(0.42);
+      }
       pushNotification({
         id: 'pomodoro_done_' + Date.now(),
         title: 'Focus Session Completed! 🌸',
