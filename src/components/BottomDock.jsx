@@ -68,7 +68,7 @@ export default function BottomDock() {
         >
           <Headphones className="w-3.5 h-3.5 text-[#A855F7]" />
           <span className="text-[11px] font-handwriting text-base">
-            {ambientPlaying ? 'Rain Beats 🌧️' : 'Cozy Audio 🎧'}
+            {ambientPlaying ? 'Rain Beats 🌸' : 'Cozy Audio ♡'}
           </span>
         </button>
 

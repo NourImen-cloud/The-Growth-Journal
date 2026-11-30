@@ -25,13 +25,48 @@ export function parseStartTimeInMinutes(timeStr) {
 
 const JournalContext = createContext();
 
-const FORBIDDEN_EMOJI_REGEX = /[📚📅📈🎯📝🚀🌱🌟✨]/g;
+const ALLOWED_EMOJIS = new Set([
+  '🌸', '🌺', '🌷', '🌼', '🌻', '💐', '🌹', // Flowers
+  '🦋',                                       // Butterflies
+  '💖', '💗', '💓', '💕', '❤', '♥', '♡'        // Hearts
+]);
+
+const ALL_EMOJI_REGEX = /([\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}])/gu;
 
 function sanitizeData(inputData) {
   try {
     const serialized = JSON.stringify(inputData);
-    const sanitized = serialized.replace(FORBIDDEN_EMOJI_REGEX, '♡');
+    const sanitized = serialized.replace(ALL_EMOJI_REGEX, (match) => {
+      return ALLOWED_EMOJIS.has(match) ? match : '🌸';
+    });
     const parsed = JSON.parse(sanitized);
+
+    // Sanitize achievement icons specifically
+    if (parsed.achievements && Array.isArray(parsed.achievements)) {
+      const achMap = {
+        ach1: '🌸',
+        ach2: '🌷',
+        ach3: '🦋',
+        ach4: '🌺',
+        ach5: '💖',
+        ach6: '🌼',
+        ach7: '🌻',
+        ach8: '♡',
+      };
+      parsed.achievements = parsed.achievements.map((a) => ({
+        ...a,
+        icon: achMap[a.id] || (ALLOWED_EMOJIS.has(a.icon) ? a.icon : '🌸'),
+      }));
+    }
+
+    // Sanitize reading wishlist covers
+    if (parsed.visionBoard?.readingWishlist && Array.isArray(parsed.visionBoard.readingWishlist)) {
+      parsed.visionBoard.readingWishlist = parsed.visionBoard.readingWishlist.map((b) => ({
+        ...b,
+        cover: ALLOWED_EMOJIS.has(b.cover) ? b.cover : '🌸',
+      }));
+    }
+
     // Ensure default avatar is always the cute bear SVG and never an unsplash stock photo
     if (!parsed.profile || !parsed.profile.avatar || parsed.profile.avatar.includes('unsplash.com') || parsed.profile.avatar.includes('images.unsplash')) {
       parsed.profile = {
@@ -690,7 +725,7 @@ export function JournalProvider({ children }) {
     firePastelConfetti();
     pushNotification({
       id: 'ach_unlock_' + id,
-      title: `Achievement Unlocked: ${targetAch.title} 🏆`,
+      title: `Achievement Unlocked: ${targetAch.title} 🌸`,
       message: "Congratulations! You reached a milestone in your growth journey.",
       type: 'achievement',
       actionSection: 'achievements',
@@ -994,7 +1029,7 @@ export function JournalProvider({ children }) {
             title: book.title,
             author: book.author || 'Author',
             status: book.status || 'Want to read',
-            cover: book.cover || '📖',
+            cover: book.cover || '🌸',
             url: book.url || '',
           },
           ...(prev.visionBoard?.readingWishlist || []),
@@ -1040,6 +1075,19 @@ export function JournalProvider({ children }) {
     }));
     playCelebrationChime();
     firePastelConfetti();
+  };
+
+  const updateVisionDream = (id, updatedFields) => {
+    playSoftPop();
+    setData((prev) => ({
+      ...prev,
+      visionBoard: {
+        ...prev.visionBoard,
+        dreams: (prev.visionBoard?.dreams || []).map((d) =>
+          d.id === id ? { ...d, ...updatedFields } : d
+        ),
+      },
+    }));
   };
 
   const deleteVisionDream = (id) => {
@@ -1122,6 +1170,7 @@ export function JournalProvider({ children }) {
         updateVisionBook,
         deleteVisionBook,
         addVisionDream,
+        updateVisionDream,
         deleteVisionDream,
         quickNotes: data.quickNotes,
         addQuickNote,

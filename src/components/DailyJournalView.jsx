@@ -33,10 +33,10 @@ export default function DailyJournalView() {
   const moodsList = [
     'Peaceful 🌸',
     'Inspired ♡',
-    'Productive ☕',
-    'Cozy 🧸',
-    'Reflective 🌙',
-    'Energetic 💪',
+    'Productive 🌺',
+    'Cozy 🦋',
+    'Reflective ♡',
+    'Energetic 💖',
   ];
 
   const handleSaveEntry = (e) => {
@@ -149,7 +149,7 @@ export default function DailyJournalView() {
             {/* Prompt 1: What did I learn today? */}
             <div className="bg-[#FAF6FC] border border-[#EADBEE] rounded-2xl p-3.5 space-y-1">
               <label className="block text-xs font-bold text-[#6D4284]">
-                1. What did I learn today? 💡
+                1. What did I learn today? 🌸
               </label>
               <textarea
                 rows={2}
@@ -164,7 +164,7 @@ export default function DailyJournalView() {
             {/* Prompt 2: What challenged me? */}
             <div className="bg-[#FAF6FC] border border-[#EADBEE] rounded-2xl p-3.5 space-y-1">
               <label className="block text-xs font-bold text-[#6D4284]">
-                2. What challenged me? 🏔️
+                2. What challenged me? 🦋
               </label>
               <textarea
                 rows={2}
@@ -252,7 +252,7 @@ export default function DailyJournalView() {
         <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#473450] font-title uppercase tracking-wider flex items-center gap-1.5">
-              <span>📖</span>
+              <span>🌸</span>
               <span>Past Journal Reflections</span>
             </h3>
             <span className="text-xs text-[#8F7D99] font-medium">
@@ -307,7 +307,7 @@ export default function DailyJournalView() {
                       {entry.prompts?.learn && (
                         <div>
                           <span className="font-bold text-[#7E22CE] block text-[11px]">
-                            💡 What I learned:
+                            🌸 What I learned:
                           </span>
                           <p className="mt-0.5 text-[#634F6D]">{entry.prompts.learn}</p>
                         </div>
@@ -316,7 +316,7 @@ export default function DailyJournalView() {
                       {entry.prompts?.challenge && (
                         <div>
                           <span className="font-bold text-[#7E22CE] block text-[11px]">
-                            🏔️ The Challenge:
+                            🦋 The Challenge:
                           </span>
                           <p className="mt-0.5 text-[#634F6D]">{entry.prompts.challenge}</p>
                         </div>

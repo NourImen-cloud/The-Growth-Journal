@@ -189,7 +189,7 @@ export default function Header({ onMenuClick }) {
                   {liveNotifications.length === 0 ? (
                     <div className="py-8 px-4 text-center flex flex-col items-center justify-center">
                       <div className="w-12 h-12 rounded-full bg-[#FAF5FE] dark:bg-[#2D2142] border border-[#EADDF4] dark:border-[#4A3966] flex items-center justify-center text-lg mb-2 shadow-2xs">
-                        🍵
+                        🌸
                       </div>
                       <p className="notification-item-title text-xs font-bold text-[#574462]">
                         All caught up! ♡
@@ -320,7 +320,7 @@ export default function Header({ onMenuClick }) {
                 ? 'bg-[#2D2340] border-[#5B477D] text-amber-300 hover:bg-[#382C4E]' 
                 : 'bg-white border-[#E7DCEE] text-[#8B5CF6] hover:bg-[#F5EDFA]'}
             `}
-            title={isDarkMode ? "Switch to Cozy Light Mode ☀️" : "Switch to Cozy Midnight Mode 🌙"}
+            title={isDarkMode ? "Switch to Cozy Light Mode 🌸" : "Switch to Cozy Midnight Mode ♡"}
           >
             {isDarkMode ? (
               <Sun className="w-4 h-4 fill-amber-300 text-amber-400 animate-spin-slow" />

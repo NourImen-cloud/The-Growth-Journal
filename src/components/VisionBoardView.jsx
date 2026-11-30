@@ -11,7 +11,9 @@ import {
   Pencil,
   Trash2,
   X,
-  BookOpen
+  BookOpen,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useJournal } from '../context/JournalContext';
 import { CuteRibbonBow, LavenderVase, Paperclip, FluffyMascot } from './AestheticDecorations';
@@ -28,10 +30,12 @@ export default function VisionBoardView() {
     updateVisionBook, 
     deleteVisionBook, 
     addVisionDream, 
+    updateVisionDream,
     deleteVisionDream 
   } = useJournal();
 
   const [showAddDreamModal, setShowAddDreamModal] = useState(false);
+  const [editingDreamId, setEditingDreamId] = useState(null);
   
   // Bucket Item Modal State
   const [showBucketModal, setShowBucketModal] = useState(false);
@@ -51,6 +55,7 @@ export default function VisionBoardView() {
   const [newDreamDesc, setNewDreamDesc] = useState('');
   const [newDreamImage, setNewDreamImage] = useState('');
   const [newDreamCategory, setNewDreamCategory] = useState('Life');
+  const [dreamImageMode, setDreamImageMode] = useState('upload'); // 'upload' or 'url'
 
   const visionData = data.visionBoard;
 
@@ -121,18 +126,59 @@ export default function VisionBoardView() {
     setShowBookModal(false);
   };
 
-  const handleAddDream = (e) => {
-    e.preventDefault();
-    if (!newDreamTitle.trim()) return;
-    addVisionDream({
-      title: newDreamTitle.trim(),
-      description: newDreamDesc.trim(),
-      image: newDreamImage || 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=600&q=80',
-      category: newDreamCategory,
-    });
+  const handleOpenAddDream = () => {
+    playSoftPop();
+    setEditingDreamId(null);
     setNewDreamTitle('');
     setNewDreamDesc('');
     setNewDreamImage('');
+    setNewDreamCategory('Life');
+    setDreamImageMode('upload');
+    setShowAddDreamModal(true);
+  };
+
+  const handleOpenEditDream = (dream) => {
+    playSoftPop();
+    setEditingDreamId(dream.id);
+    setNewDreamTitle(dream.title || '');
+    setNewDreamDesc(dream.description || '');
+    setNewDreamImage(dream.image || '');
+    setNewDreamCategory(dream.category || 'Life');
+    setDreamImageMode(dream.image && dream.image.startsWith('data:') ? 'upload' : 'url');
+    setShowAddDreamModal(true);
+  };
+
+  const handleImageFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setNewDreamImage(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveDream = (e) => {
+    e.preventDefault();
+    if (!newDreamTitle.trim()) return;
+    const defaultFallbackImg = 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=600&q=80';
+    const finalImage = newDreamImage || defaultFallbackImg;
+
+    if (editingDreamId) {
+      updateVisionDream(editingDreamId, {
+        title: newDreamTitle.trim(),
+        description: newDreamDesc.trim(),
+        image: finalImage,
+        category: newDreamCategory,
+      });
+    } else {
+      addVisionDream({
+        title: newDreamTitle.trim(),
+        description: newDreamDesc.trim(),
+        image: finalImage,
+        category: newDreamCategory,
+      });
+    }
     setShowAddDreamModal(false);
   };
 
@@ -159,8 +205,8 @@ export default function VisionBoardView() {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setShowAddDreamModal(true)}
-              className="px-4 py-2.5 rounded-2xl text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] flex items-center gap-1.5 shadow-md shadow-purple-200"
+              onClick={handleOpenAddDream}
+              className="px-4 py-2.5 rounded-2xl text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] flex items-center gap-1.5 shadow-md shadow-purple-200 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Pin New Vision</span>
@@ -193,15 +239,25 @@ export default function VisionBoardView() {
                 {/* Washi Tape */}
                 <div className={`washi-tape ${idx % 2 === 0 ? 'washi-tape-pink' : 'washi-tape-yellow'} w-24 h-4 -top-2`}></div>
 
-                {/* Delete Dream button */}
-                <button
-                  type="button"
-                  onClick={() => deleteVisionDream(dream.id)}
-                  className="absolute top-3 right-3 z-10 p-1.5 bg-white/80 hover:bg-rose-50 text-[#A291AB] hover:text-rose-600 rounded-full shadow-xs transition-colors cursor-pointer"
-                  title="Remove vision"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {/* Edit & Delete Dream buttons */}
+                <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditDream(dream)}
+                    className="p-1.5 bg-white/90 hover:bg-purple-50 text-[#9B88A5] hover:text-[#7E22CE] rounded-full shadow-xs transition-colors cursor-pointer"
+                    title="Edit vision"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteVisionDream(dream.id)}
+                    className="p-1.5 bg-white/90 hover:bg-rose-50 text-[#9B88A5] hover:text-rose-600 rounded-full shadow-xs transition-colors cursor-pointer"
+                    title="Remove vision"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
 
                 {/* Polaroid Image */}
                 <div className="w-full h-52 rounded-2xl overflow-hidden bg-purple-100 mb-3 shadow-inner">
@@ -272,7 +328,7 @@ export default function VisionBoardView() {
                     className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF6FC] border border-[#EADBEE] hover:bg-[#F5EDFA] transition-colors group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-xl shrink-0">{book.cover || '📖'}</span>
+                      <span className="text-xl shrink-0">{book.cover || '🌸'}</span>
                       <div className="min-w-0">
                         <h5 className="text-xs md:text-sm font-bold text-[#473450] truncate">{book.title}</h5>
                         <p className="text-[11px] text-[#8C7A96] truncate">{book.author}</p>
@@ -424,7 +480,7 @@ export default function VisionBoardView() {
           <div className="bg-white rounded-3xl p-6 w-full max-w-sm border border-[#EADDF0] shadow-2xl">
             <div className="flex items-center justify-between pb-2 border-b border-[#F2E8F8] mb-3">
               <h3 className="text-base font-bold text-[#4B3953] font-title">
-                Pin a Future Dream ♡
+                {editingDreamId ? "Edit Vision Polaroid ♡" : "Pin a Future Dream ♡"}
               </h3>
               <button
                 type="button"
@@ -434,7 +490,7 @@ export default function VisionBoardView() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleAddDream} className="space-y-3">
+            <form onSubmit={handleSaveDream} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-[#665370] mb-1">
                   Vision Title
@@ -453,8 +509,8 @@ export default function VisionBoardView() {
                 <label className="block text-xs font-semibold text-[#665370] mb-1">
                   Description / Feeling
                 </label>
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   placeholder="The morning breeze, croissants, and speaking effortlessly."
                   value={newDreamDesc}
                   onChange={(e) => setNewDreamDesc(e.target.value)}
@@ -464,18 +520,103 @@ export default function VisionBoardView() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#665370] mb-1">
-                  Image URL (or leave blank for aesthetic default)
+                  Category
                 </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={newDreamImage}
-                  onChange={(e) => setNewDreamImage(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
-                />
+                <select
+                  value={newDreamCategory}
+                  onChange={(e) => setNewDreamCategory(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden bg-white text-[#473450]"
+                >
+                  <option value="Life">Life</option>
+                  <option value="Skills">Skills</option>
+                  <option value="Career">Career</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Mindset">Mindset</option>
+                  <option value="Creative">Creative</option>
+                </select>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              {/* Image Source Selection */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-[#665370]">
+                    Polaroid Photo
+                  </label>
+                  <div className="flex items-center gap-1 bg-[#FAF5FD] p-0.5 rounded-lg border border-[#EDE2F2]">
+                    <button
+                      type="button"
+                      onClick={() => setDreamImageMode('upload')}
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+                        dreamImageMode === 'upload'
+                          ? 'bg-white text-[#7E22CE] shadow-2xs font-bold'
+                          : 'text-[#8E7C9A] hover:text-[#5B456A]'
+                      }`}
+                    >
+                      From PC
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDreamImageMode('url')}
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+                        dreamImageMode === 'url'
+                          ? 'bg-white text-[#7E22CE] shadow-2xs font-bold'
+                          : 'text-[#8E7C9A] hover:text-[#5B456A]'
+                      }`}
+                    >
+                      Web Link
+                    </button>
+                  </div>
+                </div>
+
+                {dreamImageMode === 'upload' ? (
+                  <label className="flex flex-col items-center justify-center gap-1.5 p-3.5 border-2 border-dashed border-[#DECDE7] hover:border-[#A855F7] rounded-2xl cursor-pointer bg-white transition-colors group">
+                    <div className="w-8 h-8 rounded-full bg-purple-50 group-hover:bg-purple-100 flex items-center justify-center text-[#A855F7] transition-colors">
+                      <Upload className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs font-semibold text-[#5E486C]">
+                      Choose an image from your computer
+                    </span>
+                    <span className="text-[10px] text-[#A291AB]">
+                      PNG, JPG, JPEG, WEBP or GIF
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                ) : (
+                  <input
+                    type="url"
+                    placeholder="https://images.unsplash.com/..."
+                    value={newDreamImage}
+                    onChange={(e) => setNewDreamImage(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden"
+                  />
+                )}
+
+                {/* Image Preview */}
+                {newDreamImage && (
+                  <div className="relative rounded-2xl overflow-hidden border border-[#EADBEE] h-28 bg-purple-50 mt-2">
+                    <img
+                      src={newDreamImage}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setNewDreamImage('')}
+                      className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-black/80 text-white rounded-full text-xs cursor-pointer shadow-xs"
+                      title="Remove image"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#F5EDFA]">
                 <button
                   type="button"
                   onClick={() => setShowAddDreamModal(false)}
@@ -485,9 +626,9 @@ export default function VisionBoardView() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#A855F7] hover:bg-[#9333EA] rounded-xl cursor-pointer shadow-xs"
                 >
-                  Pin Vision
+                  {editingDreamId ? "Save Changes" : "Pin Vision"}
                 </button>
               </div>
             </form>

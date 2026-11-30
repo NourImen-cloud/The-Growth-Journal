@@ -18,13 +18,13 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
   const { activeSection, setActiveSection, ambientPlaying, toggleAmbient } = useJournal();
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home, badge: 'Home' },
-    { id: 'monthlyFocus', label: 'Monthly Focus', icon: CalendarRange, badge: '01' },
-    { id: 'habitTracker', label: 'Habit Tracker', icon: CheckSquare, badge: '02' },
-    { id: 'skillProgress', label: 'Skill Progress', icon: Sparkles, badge: '03' },
-    { id: 'dailyJournal', label: 'Daily Journal', icon: BookHeart, badge: '04' },
-    { id: 'achievements', label: 'Achievements', icon: Trophy, badge: '05' },
-    { id: 'visionBoard', label: 'Vision Board', icon: Compass, badge: '06' },
+    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'monthlyFocus', label: 'Monthly Focus', icon: CalendarRange },
+    { id: 'habitTracker', label: 'Habit Tracker', icon: CheckSquare },
+    { id: 'skillProgress', label: 'Skill Progress', icon: Sparkles },
+    { id: 'dailyJournal', label: 'Daily Journal', icon: BookHeart },
+    { id: 'achievements', label: 'Achievements', icon: Trophy },
+    { id: 'visionBoard', label: 'Vision Board', icon: Compass },
   ];
 
   return (
@@ -88,15 +88,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
                     <Icon className={`w-4 h-4 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-[#9D7BB0]'}`} />
                     <span>{item.label}</span>
                   </div>
-                  {item.badge && (
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                      isActive 
-                        ? 'bg-white/20 text-white' 
-                        : 'bg-[#EDE5F4] text-[#866A96] group-hover:bg-[#E5D5F0]'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -119,7 +110,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
             {ambientPlaying ? (
               <>
                 <Volume2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                <span>Playing Cozy Rain Beats 🌧️</span>
+                <span>Playing Cozy Rain Beats 🌸</span>
               </>
             ) : (
               <>

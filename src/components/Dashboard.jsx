@@ -41,7 +41,7 @@ const dailyMotivations = [
   { text: "Consistency turns average into excellence.", footer: "Keep showing up ♡", gradient: "from-[#FCE7F3] via-[#DDD6FE] to-[#BAE6FD]" },
   { text: "Breathe. You don't have to figure it all out today.", footer: "Peaceful progress 🌸", gradient: "from-[#E9D5FF] via-[#FED7AA] to-[#FCE7F3]" },
   { text: "Every expert was once a beginner who refused to quit.", footer: "You've got this ♡", gradient: "from-[#BAE6FD] via-[#EDE9FE] to-[#FCE7F3]" },
-  { text: "What you water today will bloom tomorrow.", footer: "Patience and grace 🌿", gradient: "from-[#BBF7D0] via-[#FCE7F3] to-[#DDD6FE]" },
+  { text: "What you water today will bloom tomorrow.", footer: "Patience and grace 🌸", gradient: "from-[#BBF7D0] via-[#FCE7F3] to-[#DDD6FE]" },
   { text: "Success is the sum of small efforts repeated daily.", footer: "Little by little ♡", gradient: "from-[#FDE047] via-[#FBCFE8] to-[#E0E7FF]" },
   { text: "Fall in love with the quiet process of learning.", footer: "Curiosity is magic ♡", gradient: "from-[#E9D5FF] via-[#FCE7F3] to-[#FEF08A]" },
   { text: "Your future self will thank you for today's dedication.", footer: "Make yourself proud ♡", gradient: "from-[#FCE7F3] via-[#E0E7FF] to-[#FED7AA]" },

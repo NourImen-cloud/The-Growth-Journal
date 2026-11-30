@@ -91,14 +91,14 @@ export const initialData = {
   journalEntries: [],
 
   achievements: [
-    { id: "ach1", title: "30 Days of Habit Practice", description: "Maintain daily routine immersion for a full month.", icon: "🏆", category: "Habits", unlocked: false, progress: "0/30 days", color: "#FDE047" },
-    { id: "ach2", title: "Read First Complete Book", description: "Finish reading an entire book from cover to cover.", icon: "📖", category: "Reading", unlocked: false, progress: "0/1 book", color: "#F472B6" },
-    { id: "ach3", title: "Delivered Spoken Reflection", description: "Record and review a spoken monologue with poise.", icon: "🎤", category: "Speaking", unlocked: false, progress: "0/1 recording", color: "#C084FC" },
-    { id: "ach4", title: "Completed Technical Module", description: "Complete all exercises of a targeted skill module.", icon: "🎓", category: "Tech", unlocked: false, progress: "In progress", color: "#60A5FA" },
-    { id: "ach5", title: "First 7-Day Habit Streak", description: "Hit a 7-day continuous streak in any daily routine.", icon: "🔥", category: "Habits", unlocked: false, progress: "0/7 days", color: "#FB923C" },
-    { id: "ach6", title: "Vocabulary Explorer (30 Words)", description: "Master 30 new words or concepts in your studio.", icon: "💎", category: "Language", unlocked: false, progress: "0/30 words", color: "#A78BFA" },
-    { id: "ach7", title: "First Deep Work Hours Logged", description: "Log your first 10 deep focus hours in the journal.", icon: "⏳", category: "Milestone", unlocked: false, progress: "0/10 hrs", color: "#34D399" },
-    { id: "ach8", title: "First Journal Reflection Penned", description: "Document your very first evening inquiry reflection.", icon: "🪶", category: "Writing", unlocked: false, progress: "0/1 entry", color: "#E879F9" },
+    { id: "ach1", title: "30 Days of Habit Practice", description: "Maintain daily routine immersion for a full month.", icon: "🌸", category: "Habits", unlocked: false, progress: "0/30 days", color: "#FDE047" },
+    { id: "ach2", title: "Read First Complete Book", description: "Finish reading an entire book from cover to cover.", icon: "🌷", category: "Reading", unlocked: false, progress: "0/1 book", color: "#F472B6" },
+    { id: "ach3", title: "Delivered Spoken Reflection", description: "Record and review a spoken monologue with poise.", icon: "🦋", category: "Speaking", unlocked: false, progress: "0/1 recording", color: "#C084FC" },
+    { id: "ach4", title: "Completed Technical Module", description: "Complete all exercises of a targeted skill module.", icon: "🌺", category: "Tech", unlocked: false, progress: "In progress", color: "#60A5FA" },
+    { id: "ach5", title: "First 7-Day Habit Streak", description: "Hit a 7-day continuous streak in any daily routine.", icon: "💖", category: "Habits", unlocked: false, progress: "0/7 days", color: "#FB923C" },
+    { id: "ach6", title: "Vocabulary Explorer (30 Words)", description: "Master 30 new words or concepts in your studio.", icon: "🌼", category: "Language", unlocked: false, progress: "0/30 words", color: "#A78BFA" },
+    { id: "ach7", title: "First Deep Work Hours Logged", description: "Log your first 10 deep focus hours in the journal.", icon: "🌻", category: "Milestone", unlocked: false, progress: "0/10 hrs", color: "#34D399" },
+    { id: "ach8", title: "First Journal Reflection Penned", description: "Document your very first evening inquiry reflection.", icon: "♡", category: "Writing", unlocked: false, progress: "0/1 entry", color: "#E879F9" },
   ],
 
   visionBoard: {
@@ -107,9 +107,9 @@ export const initialData = {
       { id: "vd2", title: "A Peaceful Sunlit Workspace", description: "A quiet space filled with warm tea, plants, books, and deep work.", category: "Life", image: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=600&q=80", tapeColor: "pink" },
     ],
     readingWishlist: [
-      { id: "bk1", title: "Atomic Habits", author: "James Clear", status: "Want to read", cover: "⚡" },
-      { id: "bk2", title: "Show Your Work!", author: "Austin Kleon", status: "Wishlist", cover: "💡" },
-      { id: "bk3", title: "Deep Work", author: "Cal Newport", status: "Wishlist", cover: "🌿" },
+      { id: "bk1", title: "Atomic Habits", author: "James Clear", status: "Want to read", cover: "🌸" },
+      { id: "bk2", title: "Show Your Work!", author: "Austin Kleon", status: "Wishlist", cover: "♡" },
+      { id: "bk3", title: "Deep Work", author: "Cal Newport", status: "Wishlist", cover: "🦋" },
     ],
     bucketList: [
       { id: "bc1", item: "Complete my first 30-day consistency streak", done: false },

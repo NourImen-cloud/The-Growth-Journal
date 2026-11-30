@@ -360,7 +360,7 @@ export default function SkillProgressView() {
                   <div className="pt-2 border-t border-[#F2E8F8] flex items-center justify-between text-[10px] text-[#9785A1]">
                     <div className="flex items-center gap-2">
                       <span>Flip Card</span>
-                      {card.mastered && <span className="text-emerald-600 font-bold">✓ Mastered</span>}
+                      {card.mastered && <span className="text-emerald-600 font-bold">♡ Mastered</span>}
                     </div>
                     <button
                       type="button"
@@ -564,7 +564,7 @@ export default function SkillProgressView() {
                 <div className="pt-3 mt-3 border-t border-[#F2E8F8] flex items-center justify-between text-xs text-[#9B88A5]">
                   <span>Active Listening</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-emerald-600 font-semibold">Completed ✓</span>
+                    <span className="text-emerald-600 font-semibold">Completed ♡</span>
                     <button
                       type="button"
                       onClick={() => deletePodcastLog(item.id)}
@@ -782,7 +782,7 @@ export default function SkillProgressView() {
         <div className="fixed inset-0 bg-purple-950/30 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-3xl p-6 w-full max-w-md border border-[#EADDF0] shadow-2xl">
             <h3 className="text-base font-bold text-[#4B3953] font-title mb-2">
-              Submit Essay Reflection ✍️
+              Submit Essay Reflection 🌸
             </h3>
             <form onSubmit={handleAddWriting} className="space-y-3">
               <div>

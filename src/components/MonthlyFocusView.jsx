@@ -396,7 +396,7 @@ export default function MonthlyFocusView() {
             <div className="flex items-center justify-between pt-2">
               {savedNotification ? (
                 <span className="text-xs font-semibold text-emerald-600 animate-fade-in">
-                  ✓ Assessment saved gracefully! 🌸
+                  ♡ Assessment saved gracefully! 🌸
                 </span>
               ) : (
                 <span className="text-[11px] text-[#9785A1]">Self-reflection cements true progress</span>

@@ -24,7 +24,7 @@ export default function AchievementsView() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newIcon, setNewIcon] = useState('🏆');
+  const [newIcon, setNewIcon] = useState('🌸');
   const [newCategory, setNewCategory] = useState('Language');
 
   const unlockedCount = data.achievements.filter((a) => a.unlocked).length;
@@ -101,8 +101,8 @@ export default function AchievementsView() {
       {/* Ribbon Progress Banner */}
       <div className="bg-linear-to-r from-[#F9F5FC] via-[#FFF5F8] to-[#FAF5FC] border border-[#EADBEE] rounded-3xl p-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-[#EADBEE] flex items-center justify-center text-2xl">
-            🎖️
+          <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-[#EADBEE] flex items-center justify-center text-purple-500">
+            <Award className="w-6 h-6" />
           </div>
           <div>
             <h4 className="text-sm font-bold text-[#473450] font-title">
@@ -218,7 +218,7 @@ export default function AchievementsView() {
               <div className="pt-3 mt-2 border-t border-[#F2E8F8] flex items-center justify-between text-xs">
                 {ach.unlocked ? (
                   <span className="text-[10px] font-mono text-[#9B88A5]">
-                    ✓ {ach.unlockedDate || 'Completed ♡'}
+                    ♡ {ach.unlockedDate || 'Completed'}
                   </span>
                 ) : isClaimable ? (
                   <div className="w-full flex items-center justify-between">
@@ -254,7 +254,7 @@ export default function AchievementsView() {
         <div className="fixed inset-0 bg-purple-950/30 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-3xl p-6 w-full max-w-sm border border-[#EADDF0] shadow-2xl">
             <h3 className="text-base font-bold text-[#4B3953] font-title mb-2">
-              Add Personal Milestone 🏆
+              Add Personal Milestone 🌸
             </h3>
             <form onSubmit={handleAdd} className="space-y-3">
               <div>
@@ -311,14 +311,17 @@ export default function AchievementsView() {
                     onChange={(e) => setNewIcon(e.target.value)}
                     className="w-full px-3 py-2 text-xs border border-[#DECDE7] rounded-xl focus:border-[#A855F7] focus:outline-hidden text-center text-sm"
                   >
-                    <option value="🏆">🏆 Trophy</option>
-                    <option value="📖">📖 Book</option>
-                    <option value="🎤">🎤 Mic</option>
-                    <option value="🎓">🎓 Cap</option>
-                    <option value="🔥">🔥 Flame</option>
-                    <option value="🌸">🌸 Bloom</option>
-                    <option value="⭐">⭐ Star</option>
-                    <option value="💎">💎 Gem</option>
+                    <option value="🌸">🌸 Cherry Blossom</option>
+                    <option value="🌺">🌺 Hibiscus</option>
+                    <option value="🌷">🌷 Tulip</option>
+                    <option value="🌼">🌼 Daisy</option>
+                    <option value="🌻">🌻 Sunflower</option>
+                    <option value="💐">💐 Bouquet</option>
+                    <option value="🌹">🌹 Rose</option>
+                    <option value="🦋">🦋 Butterfly</option>
+                    <option value="♡">♡ Heart</option>
+                    <option value="💖">💖 Sparkling Heart</option>
+                    <option value="💗">💗 Growing Heart</option>
                   </select>
                 </div>
               </div>
