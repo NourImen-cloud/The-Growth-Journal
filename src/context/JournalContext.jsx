@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { initialData } from '../data/defaultData';
 import { playSoftPop, playCelebrationChime, playTimerFinishSound, ambientPlayer } from '../utils/audio';
 import { firePastelConfetti } from '../utils/confetti';
+import { evaluateAchievement } from '../utils/achievements';
 
 export function parseStartTimeInMinutes(timeStr) {
   if (!timeStr || typeof timeStr !== 'string') return null;
@@ -623,25 +624,41 @@ export function JournalProvider({ children }) {
 
   // Achievements
   const unlockAchievement = (id) => {
+    const targetAch = (data.achievements || []).find((a) => a.id === id);
+    if (!targetAch) return false;
+
+    // Strict validation: check based on data we have that user really achieved the win
+    const evaluation = evaluateAchievement(targetAch, data);
+    if (!evaluation.isAchieved && !targetAch.unlocked) {
+      playSoftPop();
+      pushNotification({
+        id: 'ach_locked_' + id + '_' + Date.now(),
+        title: `Milestone Not Yet Met ♡`,
+        message: evaluation.requirementText,
+        type: 'reminder',
+        actionSection: 'achievements',
+        actionLabel: 'Check Milestone →',
+      });
+      return false;
+    }
+
     playCelebrationChime();
     firePastelConfetti();
-    const targetAch = (data.achievements || []).find((a) => a.id === id);
-    if (targetAch) {
-      pushNotification({
-        id: 'ach_unlock_' + id,
-        title: `Achievement Unlocked: ${targetAch.title} 🏆`,
-        message: "Congratulations! You reached a milestone in your growth journey.",
-        type: 'achievement',
-        actionSection: 'rewards',
-        actionLabel: 'View Badges →',
-      });
-    }
+    pushNotification({
+      id: 'ach_unlock_' + id,
+      title: `Achievement Unlocked: ${targetAch.title} 🏆`,
+      message: "Congratulations! You reached a milestone in your growth journey.",
+      type: 'achievement',
+      actionSection: 'achievements',
+      actionLabel: 'View Badges →',
+    });
     setData((prev) => ({
       ...prev,
       achievements: prev.achievements.map((ach) =>
         ach.id === id ? { ...ach, unlocked: true, unlockedDate: 'Unlocked Today! 🌸' } : ach
       ),
     }));
+    return true;
   };
 
   const addAchievement = (newAch) => {
