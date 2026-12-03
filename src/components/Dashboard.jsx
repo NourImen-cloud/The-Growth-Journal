@@ -112,6 +112,33 @@ export default function Dashboard() {
   const dynamicWeeklyOverview = getDynamicWeeklyOverview(data.studyHistory, data.todaySchedule);
   const weeklyTotalHours = dynamicWeeklyOverview.reduce((sum, d) => sum + d.hours, 0);
   const maxWeeklyHours = Math.max(4, ...dynamicWeeklyOverview.map(d => d.hours));
+
+  // Skill Studio Breakdown Dynamic Calculations
+  const speakingLogs = data.skillsData?.english?.speaking || [];
+  const writingLogs = data.skillsData?.english?.writing || [];
+  const listeningLogs = data.skillsData?.english?.listening || [];
+  const vocabDeck = data.skillsData?.english?.vocabulary || [];
+  const vocabMasteredCount = vocabDeck.filter((v) => v.mastered).length;
+  const vocabProgress = vocabDeck.length > 0 ? Math.round((vocabMasteredCount / vocabDeck.length) * 100) : 0;
+  const totalStudioMilestones =
+    speakingLogs.length + writingLogs.length + listeningLogs.length + vocabMasteredCount;
+
+  // Long-Term Goals Dynamic Calculations
+  const uniqueHabitPracticeDays = new Set(
+    Object.entries(data.habitHistory || {})
+      .filter(([, completed]) => Boolean(completed))
+      .map(([key]) => key.split('_').pop())
+  ).size;
+  const habit30DayProgress = Math.min(100, Math.round((uniqueHabitPracticeDays / 30) * 100));
+
+  const completedBooksCount = (data.visionBoard?.readingWishlist || []).filter((book) => {
+    const s = (book.status || '').toLowerCase();
+    return s === 'finished' || s === 'completed' || s === 'read';
+  }).length;
+  const booksGoalProgress = Math.min(100, Math.round((completedBooksCount / 12) * 100));
+
+  const journalReflectionsCount = (data.journalEntries || []).length;
+  const journalGoalProgress = Math.min(100, Math.round((journalReflectionsCount / 20) * 100));
   const [showLogTimeModal, setShowLogTimeModal] = useState(false);
   const [customLogHours, setCustomLogHours] = useState('1');
 
@@ -530,11 +557,10 @@ export default function Dashboard() {
           {/* Skill Breakdown Rows */}
           <div className="my-2 space-y-3">
             {[
-              { name: 'Speaking Practice', icon: Headphones, progress: data.skillsData.english.speaking.length * 20, color: '#A855F7', detail: `${data.skillsData.english.speaking.length} logs recorded` },
-              { name: 'Essay Writing', icon: PenTool, progress: data.skillsData.english.writing.length * 25, color: '#EC4899', detail: `${data.skillsData.english.writing.length} submitted` },
-              { name: 'Listening & Podcasts', icon: Sparkles, progress: data.skillsData.english.listening.length * 30, color: '#3B82F6', detail: `${data.skillsData.english.listening.length} completed` },
-              { name: 'Book Reading', icon: BookOpen, progress: 0, color: '#10B981', detail: '0 pages logged' },
-              { name: 'Vocabulary Deck', icon: Languages, progress: data.skillsData.english.vocabulary.filter(v => v.mastered).length * 33, color: '#F59E0B', detail: `${data.skillsData.english.vocabulary.filter(v => v.mastered).length} mastered` },
+              { name: 'Speaking Practice', icon: Headphones, progress: speakingLogs.length * 20, color: '#A855F7', detail: `${speakingLogs.length} ${speakingLogs.length === 1 ? 'log' : 'logs'} recorded` },
+              { name: 'Essay Writing', icon: PenTool, progress: writingLogs.length * 25, color: '#EC4899', detail: `${writingLogs.length} submitted` },
+              { name: 'Listening & Podcasts', icon: Sparkles, progress: listeningLogs.length * 25, color: '#3B82F6', detail: `${listeningLogs.length} completed` },
+              { name: 'Vocabulary Deck', icon: Languages, progress: vocabProgress, color: '#F59E0B', detail: `${vocabMasteredCount}/${vocabDeck.length} mastered` },
             ].map((skill, idx) => {
               const Icon = skill.icon;
               const boundedProgress = Math.min(100, skill.progress);
@@ -564,7 +590,11 @@ export default function Dashboard() {
           </div>
 
           <div className="pt-2 border-t border-[#F3EAF8] text-right">
-            <span className="text-[11px] text-[#86569B] font-medium">Ready for your first session ♡</span>
+            <span className="text-[11px] text-[#86569B] font-medium">
+              {totalStudioMilestones === 0
+                ? 'Ready for your first session ♡'
+                : `${totalStudioMilestones} ${totalStudioMilestones === 1 ? 'milestone' : 'milestones'} logged in studio ♡`}
+            </span>
           </div>
         </div>
 
@@ -710,10 +740,10 @@ export default function Dashboard() {
 
           <div className="my-2 space-y-2.5">
             {[
-              { title: 'Complete First 30 Days of Habit Consistency', progress: 0, color: '#C084FC' },
-              { title: 'Read 12 Books this Season', progress: 0, color: '#F472B6' },
+              { title: 'Complete First 30 Days of Habit Consistency', progress: habit30DayProgress, color: '#C084FC' },
+              { title: 'Read 12 Books this Season', progress: booksGoalProgress, color: '#F472B6' },
               { title: 'Conquer Core Monthly Skill Focus', progress: currentMonthProgress, color: '#38BDF8' },
-              { title: 'Pen 20 Introspective Journal Reflections', progress: 0, color: '#4ADE80' },
+              { title: 'Pen 20 Introspective Journal Reflections', progress: journalGoalProgress, color: '#4ADE80' },
             ].map((goal, idx) => (
               <div key={idx} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
