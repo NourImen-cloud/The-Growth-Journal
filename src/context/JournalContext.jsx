@@ -839,8 +839,8 @@ export function JournalProvider({ children }) {
         english: {
           ...prev.skillsData.english,
           vocabulary: [
-            ...prev.skillsData.english.vocabulary,
             { id: 'vc_' + Date.now(), mastered: false, ...card },
+            ...(prev.skillsData?.english?.vocabulary || []),
           ],
         },
       },

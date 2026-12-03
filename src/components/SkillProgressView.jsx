@@ -40,8 +40,10 @@ export default function SkillProgressView() {
     deletePodcastLog 
   } = useJournal();
 
+  const VOCAB_PAGE_SIZE = 6;
   const [activeTab, setActiveTab] = useState('vocabulary'); // vocabulary, speaking, writing, listening
   const [flippedCards, setFlippedCards] = useState({});
+  const [visibleVocabCount, setVisibleVocabCount] = useState(VOCAB_PAGE_SIZE);
 
   // Modals state
   const [showAddVocabModal, setShowAddVocabModal] = useState(false);
@@ -317,7 +319,7 @@ export default function SkillProgressView() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {englishData.vocabulary.map((card) => {
+            {englishData.vocabulary.slice(0, visibleVocabCount).map((card) => {
               const isFlipped = !!flippedCards[card.id];
               return (
                 <div
@@ -396,6 +398,35 @@ export default function SkillProgressView() {
               );
             })}
           </div>
+
+          {englishData.vocabulary.length > VOCAB_PAGE_SIZE && (
+            <div className="flex items-center justify-center gap-3 pt-2">
+              {visibleVocabCount < englishData.vocabulary.length && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftPop();
+                    setVisibleVocabCount((prev) => prev + VOCAB_PAGE_SIZE);
+                  }}
+                  className="px-5 py-2 rounded-2xl text-xs font-semibold text-[#7E22CE] bg-[#F5EEFB] hover:bg-[#EEDFFA] border border-[#E2D0F2] shadow-2xs transition-colors cursor-pointer"
+                >
+                  Show More ({englishData.vocabulary.length - visibleVocabCount} more)
+                </button>
+              )}
+              {visibleVocabCount > VOCAB_PAGE_SIZE && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftPop();
+                    setVisibleVocabCount(VOCAB_PAGE_SIZE);
+                  }}
+                  className="px-4 py-2 rounded-2xl text-xs font-semibold text-[#7A6686] bg-white hover:bg-[#FAF6FC] border border-[#EADCF0] shadow-2xs transition-colors cursor-pointer"
+                >
+                  Show Less
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
