@@ -4,6 +4,7 @@ import { playSoftPop, playCelebrationChime, playTimerFinishSound, ambientPlayer 
 import { firePastelConfetti } from '../utils/confetti';
 import { evaluateAchievement } from '../utils/achievements';
 import { parseDurationToHours } from '../utils/time';
+import { saveAudioRecording, getAudioRecording, deleteAudioRecording } from '../utils/audioStorage';
 
 export function parseStartTimeInMinutes(timeStr) {
   if (!timeStr || typeof timeStr !== 'string') return null;
@@ -142,10 +143,63 @@ export function JournalProvider({ children }) {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      // Storage error fallback
+    } catch (err) {
+      console.warn('Could not save journal data to localStorage:', err);
     }
   }, [data]);
+
+  // Hydrate & migrate speaking audio recordings from/to IndexedDB
+  const [speakingAudioMap, setSpeakingAudioMap] = useState({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const logs = data.skillsData?.english?.speaking || [];
+    if (logs.length === 0) return;
+
+    async function hydrateAndMigrateAudio() {
+      const updates = {};
+      let needsMigration = false;
+
+      for (const log of logs) {
+        if (log.audioUrl) {
+          needsMigration = true;
+          updates[log.id] = log.audioUrl;
+          await saveAudioRecording(log.id, log.audioUrl);
+        } else if (log.hasAudio) {
+          const savedAudio = await getAudioRecording(log.id);
+          if (savedAudio) {
+            updates[log.id] = savedAudio;
+          }
+        }
+      }
+
+      if (!cancelled && Object.keys(updates).length > 0) {
+        setSpeakingAudioMap((prev) => ({ ...prev, ...updates }));
+      }
+
+      if (!cancelled && needsMigration) {
+        setData((prev) => ({
+          ...prev,
+          skillsData: {
+            ...prev.skillsData,
+            english: {
+              ...prev.skillsData.english,
+              speaking: (prev.skillsData?.english?.speaking || []).map((item) => {
+                if (!item.audioUrl) return item;
+                const { audioUrl, ...rest } = item;
+                return { ...rest, hasAudio: true };
+              }),
+            },
+          },
+        }));
+      }
+    }
+
+    hydrateAndMigrateAudio();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Notifications State
   const [dismissedNotifications, setDismissedNotifications] = useState(() => {
@@ -809,6 +863,19 @@ export function JournalProvider({ children }) {
 
   const addSpeakingLog = (log) => {
     playCelebrationChime();
+    const id = 'sp_' + Date.now();
+    const dateLabel = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+
+    const { audioUrl, ...rest } = log;
+    if (audioUrl) {
+      setSpeakingAudioMap((prev) => ({ ...prev, [id]: audioUrl }));
+      saveAudioRecording(id, audioUrl);
+    }
+
     setData((prev) => ({
       ...prev,
       skillsData: {
@@ -816,8 +883,8 @@ export function JournalProvider({ children }) {
         english: {
           ...prev.skillsData.english,
           speaking: [
-            { id: 'sp_' + Date.now(), date: 'Today', ...log },
-            ...prev.skillsData.english.speaking,
+            { id, date: dateLabel, ...rest, hasAudio: Boolean(audioUrl) },
+            ...(prev.skillsData?.english?.speaking || []),
           ],
         },
       },
@@ -826,6 +893,14 @@ export function JournalProvider({ children }) {
 
   const deleteSpeakingLog = (id) => {
     playSoftPop();
+    setSpeakingAudioMap((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    deleteAudioRecording(id);
+
     setData((prev) => ({
       ...prev,
       skillsData: {
@@ -1155,6 +1230,7 @@ export function JournalProvider({ children }) {
         deleteFlashcard,
         addSpeakingLog,
         deleteSpeakingLog,
+        speakingAudioMap,
         addWritingEssay,
         deleteWritingEssay,
         addPodcastLog,

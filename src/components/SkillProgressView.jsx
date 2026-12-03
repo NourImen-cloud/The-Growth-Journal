@@ -33,6 +33,7 @@ export default function SkillProgressView() {
     deleteFlashcard,
     addSpeakingLog, 
     deleteSpeakingLog,
+    speakingAudioMap,
     addWritingEssay, 
     deleteWritingEssay,
     addPodcastLog, 
@@ -217,6 +218,23 @@ export default function SkillProgressView() {
     setNewPodcastTakeaway('');
     setNewPodcastUrl('');
     setShowAddPodcastModal(false);
+  };
+
+  const handleAddVocab = (e) => {
+    e.preventDefault();
+    if (!newWord.trim() || !newDef.trim()) return;
+    playCelebrationChime();
+    addFlashcard({
+      word: newWord.trim(),
+      phonetic: '',
+      definition: newDef.trim(),
+      example: newEx.trim(),
+      category: 'Personal',
+    });
+    setNewWord('');
+    setNewDef('');
+    setNewEx('');
+    setShowAddVocabModal(false);
   };
 
   return (
@@ -417,15 +435,19 @@ export default function SkillProgressView() {
                   <p className="text-xs text-[#6E587B] mt-2 leading-relaxed bg-[#FAF6FC] p-3 rounded-2xl border border-[#EFE5F5]">
                     {log.notes}
                   </p>
-                  {log.audioUrl && (
+                  {(log.audioUrl || speakingAudioMap[log.id]) ? (
                     <div className="mt-3 pt-2 border-t border-[#F2E8F8]">
                       <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#8C52AA] mb-1.5">
                         <Volume2 className="w-3.5 h-3.5 text-[#A855F7]" />
                         <span>Voice Recording Playback</span>
                       </div>
-                      <audio controls src={log.audioUrl} className="w-full h-8 rounded-lg" preload="metadata" />
+                      <audio controls src={log.audioUrl || speakingAudioMap[log.id]} className="w-full h-8 rounded-lg" preload="metadata" />
                     </div>
-                  )}
+                  ) : log.hasAudio ? (
+                    <div className="mt-3 pt-2 border-t border-[#F2E8F8] text-[10px] text-[#8C7A96] italic">
+                      Loading saved voice recording...
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-[#F2E8F8] flex items-center justify-between text-xs text-[#9B88A5]">
